@@ -1,0 +1,17 @@
+
+{
+  "name": "SEO Analyzer",
+  "short_name": "SEO Analyzer",
+  "description": "Kostenloser SEO Analyzer für bessere Rankings - Analysieren Sie Ihre Website für Google, ChatGPT & KI-Suchmaschinen",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/seo_analyzer/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  password      String?   // For credentials provider
+  image         String?
+  isAdmin       Boolean   @default(false)  // Admin role flag
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  sessions      AnalysisSession[]
+  accounts      Account[]
+  
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model AnalysisSession {
+  id          String   @id @default(cuid())
+  baseUrl     String
+  email       String?  // Optional email for notifications
+  userId      String?  // Optional: only set if user is logged in
+  createdAt   DateTime @default(now())
+  completedAt DateTime?
+  status      String   @default("pending") // pending, in_progress, completed, failed
+  totalUrls   Int      @default(0)
+  processedUrls Int    @default(0)
+  errorCount  Int      @default(0)
+  notificationSent Boolean @default(false)
+  
+  urls        AnalyzedUrl[]
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@map("analysis_sessions")
+}
+
+model AnalyzedUrl {
+  id                String   @id @default(cuid())
+  url               String
+  title             String?
+  statusCode        Int?
+  error             String?
+  analyzedAt        DateTime @default(now())
+  
+  sessionId         String
+  session           AnalysisSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  
+  metaProperties    MetaProperty[]
+  headerTags        HeaderTag[]
+  seoMetrics        SeoMetrics?
+  keywords          KeywordData[]
+  geoMetrics        GEOMetrics?
+  
+  @@map("analyzed_urls")
+}
+
+model MetaProperty {
+  id       String @id @default(cuid())
+  name     String
+  content  String
+  property String? // for og:* properties
+  
+  urlId    String
+  url      AnalyzedUrl @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  
+  @@map("meta_properties")
+}
+
+model HeaderTag {
+  id      String @id @default(cuid())
+  tag     String // h1, h2, h3, h4, h5, h6
+  content String
+  order   Int    // order of appearance on page
+  
+  urlId   String
+  url     AnalyzedUrl @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  
+  @@map("header_tags")
+}
+
+model SeoMetrics {
+  id                      String   @id @default(cuid())
+  urlId                   String   @unique
+  url                     AnalyzedUrl @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  
+  // SEO Score
+  seoScore                Int      @default(0) // 0-100
+  
+  // Length Metrics
+  titleLength             Int?
+  descriptionLength       Int?
+  h1Count                 Int      @default(0)
+  
+  // Content Analysis
+  wordCount               Int      @default(0)
+  keywordDensity          Float    @default(0) // percentage
+  
+  // Links
+  internalLinks           Int      @default(0)
+  externalLinks           Int      @default(0)
+  brokenLinks             Int      @default(0)
+  
+  // Images
+  totalImages             Int      @default(0)
+  imagesWithoutAlt        Int      @default(0)
+  
+  // Meta Tags
+  hasCanonical            Boolean  @default(false)
+  canonicalUrl            String?
+  hasRobotsMeta           Boolean  @default(false)
+  robotsContent           String?
+  
+  // Open Graph & Twitter
+  hasOpenGraph            Boolean  @default(false)
+  openGraphScore          Int      @default(0) // 0-100
+  hasTwitterCard          Boolean  @default(false)
+  twitterCardScore        Int      @default(0) // 0-100
+  
+  // Schema Markup
+  hasSchemaMarkup         Boolean  @default(false)
+  schemaTypes             String[] // e.g., ["Organization", "WebPage"]
+  
+  // Issues & Recommendations
+  issues                  String[] // Array of SEO issues found
+  recommendations         String[] // Array of SEO recommendations
+  
+  createdAt               DateTime @default(now())
+  
+  @@map("seo_metrics")
+}
+
+model KeywordData {
+  id                      String   @id @default(cuid())
+  urlId                   String
+  url                     AnalyzedUrl @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  
+  keyword                 String
+  avgMonthlySearches      Int      @default(0)
+  competition             String?  // LOW, MEDIUM, HIGH, UNKNOWN
+  competitionIndex        Float    @default(0) // 0-100
+  lowTopPageBid           Float?   // in currency (e.g., USD)
+  highTopPageBid          Float?   // in currency (e.g., USD)
+  
+  source                  String   @default("google_ads") // google_ads, manual, etc.
+  createdAt               DateTime @default(now())
+  
+  @@map("keyword_data")
+  @@index([urlId])
+  @@index([keyword])
+}
+
+model GEOMetrics {
+  id                    String   @id @default(cuid())
+  urlId                 String   @unique
+  url                   AnalyzedUrl @relation(fields: [urlId], references: [id], onDelete: Cascade)
+  
+  // Overall Score
+  overallScore          Int      @default(0) // 0-100
+  
+  // Structured Data Score
+  structuredDataScore   Int      @default(0)
+  structuredDataDetails Json     // Array of strings
+  structuredDataRecs    Json     // Array of recommendations
+  
+  // Content Structure Score
+  contentStructureScore Int      @default(0)
+  contentStructureDetails Json
+  contentStructureRecs  Json
+  
+  // E-E-A-T Signals Score
+  eeatScore             Int      @default(0)
+  eeatDetails           Json
+  eeatRecs              Json
+  
+  // Entity Clarity Score
+  entityClarityScore    Int      @default(0)
+  entityClarityDetails  Json
+  entityClarityRecs     Json
+  
+  // AI Formats Score
+  aiFormatsScore        Int      @default(0)
+  aiFormatsDetails      Json
+  aiFormatsRecs         Json
+  
+  createdAt             DateTime @default(now())
+  
+  @@map("geo_metrics")
+  @@index([urlId])
+}

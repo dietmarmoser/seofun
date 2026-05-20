@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+.build/
+out/
+dist/
+build/
+
+# Environment
+.env
+.env.local
+.env.production
+.env.development
+
+# System
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Abacus internal
+.abacus.donotdelete
+.deploy/
+
+# Symlinks (managed by platform)
+package.json
+yarn.lock
+
+# Backups
+*.backup
+
+# Test files
+test-google-ads-api.ts
+
+# Test files & generated PDFs
+test-*.ts
+test-*.js
+test_*.ts
+test_*.js
+*.pdf
+refresh_google_token.js
+
+# Yarn
+.yarn/
+
+# Build info
+tsconfig.tsbuildinfo
